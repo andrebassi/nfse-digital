@@ -29,7 +29,9 @@ export default function HomePage() {
           <Link href="/docs/api" className="rounded-lg border px-4 py-2 text-sm font-medium">
             Integrar pela API
           </Link>
-          <a href={panelUrl} className="rounded-lg px-4 py-2 text-sm font-medium text-fd-muted-foreground hover:text-fd-foreground">
+          {/* Aba nova, como o "Abrir o painel" do menu: a doc é embutida na moldura do bassi.engineer, e o
+              painel recusa ser embutido — aberto ali dentro, ele mostrava só a página de erro (01/12/2026). */}
+          <a href={panelUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg px-4 py-2 text-sm font-medium text-fd-muted-foreground hover:text-fd-foreground">
             Abrir o painel ↗
           </a>
         </div>
