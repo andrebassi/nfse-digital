@@ -151,7 +151,7 @@ func (s *Service) Emit(ctx context.Context, input EmitInput) (domain.Invoice, er
 		TemplateID:  template.ID,
 		Amount:      amount,
 		Competence:  competence,
-		IssuedAt:    s.Now().In(s.Location),
+		IssuedAt:    issuedAt(s.Now().In(s.Location)),
 		Description: strings.TrimSpace(input.Description),
 		ServiceCode: template.NationalTaxCode,
 		Status:      domain.StatusPending,
@@ -256,4 +256,23 @@ func (s *Service) byIdempotencyKey(ctx context.Context, key string) (domain.Invo
 		}
 	}
 	return domain.Invoice{}, false, nil
+}
+
+// clockSkewMargin é quanto o dhEmi recua em relação ao relógio do emissor.
+// A SEFIN recusa com E0008 a DPS cujo dhEmi é posterior ao instante em que ela
+// processa: em 03/12/2026 o emissor estava ~2 s à frente da SEFIN e a nota da
+// Tinnova voltou rejeitada (DPS 1/202645). 30 s cobre esse desvio com folga e
+// não muda nada fiscal — o dhEmi só precisa ficar no mesmo dia da competência.
+const clockSkewMargin = 30 * time.Second
+
+// issuedAt devolve o dhEmi da DPS: o agora recuado pela margem de relógio, mas
+// nunca antes do início do dia local. Atravessar a meia-noite deixaria a
+// competência (hoje) posterior à emissão (ontem), que a SEFIN recusa com E0015.
+func issuedAt(now time.Time) time.Time {
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	shifted := now.Add(-clockSkewMargin)
+	if shifted.Before(startOfDay) {
+		return startOfDay
+	}
+	return shifted
 }
